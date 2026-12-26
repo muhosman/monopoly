@@ -1,6 +1,6 @@
-# Topaç
+# Monopoly Topacı
 
-Kutu oyunlarında zar yerine kullanılan üç boyutlu topaç çevirici. Three.js ile yazıldı, kurulum gerektirmez.
+Monopoly oynarken zar yerine kullanılan üç boyutlu topaç çevirici. Hayran yapımıdır, resmî bir ürün değildir. Three.js ile yazıldı, kurulum gerektirmez.
 
 - **Hareket:** iki sayı zarının yerine iki topaç (1–6). Toplam ve çift gösterilir.
 - **Soygun:** 100, 200, 50, 50, Kodes, Kodes.
