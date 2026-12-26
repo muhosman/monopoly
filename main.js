@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 
 /* ------------------------------------------------------------------ *
- *  Topaç — zar yerine altı yüzlü topaç.
+ *  Monopoly Topacı — altı yüzlü topaç.
  *  Sonuç önce güvenli rastgele sayı üreteciyle seçilir; animasyon o
  *  yüz üstte kalacak şekilde hesaplanır.
  * ------------------------------------------------------------------ */
@@ -57,11 +57,11 @@ const POLICE = { kind: 'police' };
 const DEFS = {
   a: {
     faces: [1, 2, 3, 6, 5, 4].map(num),
-    body: 0x14b8a6, accent: 0x2dd4bf, plate: '#06191b', ink: '#8cf7e6', edge: '#2dd4bf', hud: '#2dd4bf',
+    body: 0x14b8a6, accent: 0x2dd4bf, plate: '#06191b', ink: '#8cf7e6', edge: '#2dd4bf', hud: '#0d9488',
   },
   b: {
     faces: [1, 2, 3, 6, 5, 4].map(num),
-    body: 0xf59e0b, accent: 0xfbbf24, plate: '#1d1405', ink: '#ffdc8f', edge: '#fbbf24', hud: '#fbbf24',
+    body: 0xf59e0b, accent: 0xfbbf24, plate: '#1d1405', ink: '#ffdc8f', edge: '#fbbf24', hud: '#f59e0b',
   },
   heist: {
     faces: [money(100), money(50), POLICE, money(200), money(50), POLICE],
@@ -90,10 +90,10 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060911);
+scene.background = new THREE.Color(0x86bb97);
 {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -120,8 +120,7 @@ sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
 scene.add(sun);
-const rimA = new THREE.PointLight(0x22d3ee, 40, 40, 2); rimA.position.set(-7, 3.2, -5); scene.add(rimA);
-const rimB = new THREE.PointLight(0xa78bfa, 34, 40, 2); rimB.position.set(7, 3.2, -4); scene.add(rimB);
+const fill = new THREE.DirectionalLight(0xfff4e2, 0.55); fill.position.set(-6, 5, -4); scene.add(fill);
 const alarmR = new THREE.PointLight(0xff2a2a, 0, 40, 1.6); alarmR.position.set(-5, 3.5, 2.5); scene.add(alarmR);
 const alarmB = new THREE.PointLight(0x2a6bff, 0, 40, 1.6); alarmB.position.set(5, 3.5, 2.5); scene.add(alarmB);
 let alarmT = 0;
@@ -135,38 +134,65 @@ function canvasTex(w, h, draw) {
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-const FLOOR_EDGE = '#080c16';
-const floorTex = canvasTex(1024, 1024, (g, w) => {
-  const c = w / 2;
-  const grad = g.createRadialGradient(c, c, 0, c, c, c);
-  grad.addColorStop(0, '#22304f');
-  grad.addColorStop(0.22, '#162036');
-  grad.addColorStop(0.55, '#0c121f');
-  grad.addColorStop(0.9, FLOOR_EDGE);
-  grad.addColorStop(1, FLOOR_EDGE);
+/* ---------- oyun tahtası ---------- */
+const BOARD_EDGE = '#86bb97';
+const boardTex = canvasTex(512, 512, (g, w) => {
+  const c = w / 2, grad = g.createRadialGradient(c, c, 0, c, c, c);
+  grad.addColorStop(0, '#9ccdab'); grad.addColorStop(0.28, '#8fc3a0');
+  grad.addColorStop(0.7, BOARD_EDGE); grad.addColorStop(1, BOARD_EDGE);
   g.fillStyle = grad; g.fillRect(0, 0, w, w);
-  const unit = w / 40; // zemin 40 birim
-  for (let r = 1.5; r <= 12; r += 1.5) {
-    g.beginPath(); g.arc(c, c, r * unit, 0, TAU);
-    g.strokeStyle = `rgba(150,190,255,${0.11 * (1 - r / 13.5)})`;
-    g.lineWidth = r % 3 === 0 ? 2 : 1; g.stroke();
-  }
-  g.strokeStyle = 'rgba(150,190,255,0.07)'; g.lineWidth = 1;
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * TAU, r0 = 6.1 * unit, r1 = (i % 4 === 0 ? 6.9 : 6.45) * unit;
-    g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke();
-  }
 });
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(40, 40),
-  new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.15, envMapIntensity: 0.35 }),
-);
+const matte = (extra) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.25, ...extra });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), matte({ map: boardTex }));
 floor.rotation.x = -HALF_PI; floor.receiveShadow = true; scene.add(floor);
-const floorFar = new THREE.Mesh(
-  new THREE.PlaneGeometry(240, 240),
-  new THREE.MeshStandardMaterial({ color: FLOOR_EDGE, roughness: 0.6, metalness: 0.15, envMapIntensity: 0.35 }),
-);
+const floorFar = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), matte({ color: BOARD_EDGE }));
 floorFar.rotation.x = -HALF_PI; floorFar.position.y = -0.004; scene.add(floorFar);
+
+// tahtaya basılı halkalar
+const printMat = matte({ color: 0x5f9a75, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+[1.5, 3, 4.5, 6, 7.5, 9].forEach((r, i) => {
+  const hw = i % 2 ? 0.012 : 0.022;
+  const m = new THREE.Mesh(new THREE.RingGeometry(r - hw, r + hw, 128), printMat);
+  m.rotation.x = -HALF_PI; m.position.y = 0.002; m.receiveShadow = true; scene.add(m);
+});
+
+// iki yanda oyun kareleri: düz baskı, topaçlar üstünden geçebilir
+function roundedRect(w, h, r) {
+  const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+  sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+  sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+  const geo = new THREE.ShapeGeometry(sh, 6); geo.rotateX(-HALF_PI); return geo;
+}
+const TILE_W = 1.55, TILE_L = 1.3, TILE_GAP = 0.09, TILES_SIDE = 17, TILE_N = TILES_SIDE * 2;
+const tileLayer = (geo, color) => {
+  const m = new THREE.InstancedMesh(geo, matte({ color }), TILE_N);
+  m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+};
+const tileOutline = tileLayer(roundedRect(TILE_W + 0.07, TILE_L + 0.07, 0.15), 0x3f6259);
+const tileBase = tileLayer(roundedRect(TILE_W, TILE_L, 0.12), 0xfbf6e6);
+const tileBand = tileLayer(roundedRect(0.42, TILE_L - 0.18, 0.08), 0xffffff);
+const TILE_COLORS = [
+  0x0d9488, 0x0d9488, 0xf59e0b, 0xf59e0b, 0xf59e0b, 0x2563eb, 0x2563eb, 0xdc2626, 0xdc2626,
+  0xdc2626, 0x7c3aed, 0x7c3aed, 0xdb2777, 0xdb2777, 0xdb2777, 0x65a30d, 0x65a30d,
+].map((c) => new THREE.Color(c));
+for (let i = 0; i < TILE_N; i++) {
+  const side = i < TILES_SIDE ? 0 : 1, k = i % TILES_SIDE;
+  tileBand.setColorAt(i, TILE_COLORS[(side ? k + 7 : k) % TILE_COLORS.length]);
+}
+const _tile = new THREE.Object3D();
+let tileX = 5, tileXTarget = 5;
+function placeTiles(xIn) {
+  for (let i = 0; i < TILE_N; i++) {
+    const sign = i < TILES_SIDE ? -1 : 1, k = i % TILES_SIDE;
+    const x = sign * (xIn + TILE_W / 2), z = -13.5 + k * (TILE_L + TILE_GAP);
+    _tile.position.set(x, 0.003, z); _tile.updateMatrix(); tileOutline.setMatrixAt(i, _tile.matrix);
+    _tile.position.y = 0.006; _tile.updateMatrix(); tileBase.setMatrixAt(i, _tile.matrix);
+    _tile.position.set(x - sign * (TILE_W / 2 - 0.3), 0.009, z); _tile.updateMatrix(); tileBand.setMatrixAt(i, _tile.matrix);
+  }
+  tileOutline.instanceMatrix.needsUpdate = tileBase.instanceMatrix.needsUpdate = tileBand.instanceMatrix.needsUpdate = true;
+}
 
 const glowTex = canvasTex(128, 128, (g, w) => {
   const c = w / 2, grad = g.createRadialGradient(c, c, 0, c, c, c);
@@ -178,38 +204,37 @@ const glowTex = canvasTex(128, 128, (g, w) => {
  *  Kıvılcım ve konfeti
  * ================================================================== */
 const SPARKS = 240;
-const sparkPos = new Float32Array(SPARKS * 3);
-const sparkCol = new Float32Array(SPARKS * 3);
-const sparkData = Array.from({ length: SPARKS }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0, r: 1, g: 1, b: 1 }));
+const sparkData = Array.from({ length: SPARKS }, () => ({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, shown: false }));
 let sparkCursor = 0;
-const sparkGeo = new THREE.BufferGeometry();
-sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
-sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
-const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
-  size: 0.13, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-}));
+const sparks = new THREE.InstancedMesh(
+  new THREE.IcosahedronGeometry(0.05, 0),
+  new THREE.MeshBasicMaterial({ toneMapped: false }),
+  SPARKS,
+);
 sparks.frustumCulled = false; scene.add(sparks);
+const _sparkM = new THREE.Matrix4();
+for (let i = 0; i < SPARKS; i++) { sparks.setMatrixAt(i, _sparkM.makeScale(0, 0, 0)); sparks.setColorAt(i, new THREE.Color(0xffffff)); }
 
 function emitSpark(x, y, z, color, speed) {
   const i = sparkCursor; sparkCursor = (sparkCursor + 1) % SPARKS;
   const d = sparkData[i], a = Math.random() * TAU, s = speed * rand(0.5, 1.2);
   d.vx = Math.cos(a) * s; d.vz = Math.sin(a) * s; d.vy = rand(0.5, 1.9) * Math.min(1.4, speed);
-  d.max = d.life = rand(0.3, 0.7); d.r = color.r; d.g = color.g; d.b = color.b;
-  sparkPos[i * 3] = x; sparkPos[i * 3 + 1] = y; sparkPos[i * 3 + 2] = z;
+  d.max = d.life = rand(0.3, 0.7); d.x = x; d.y = y; d.z = z; d.shown = true;
+  sparks.setColorAt(i, color); sparks.instanceColor.needsUpdate = true;
 }
 function updateSparks(dt) {
+  let dirty = false;
   for (let i = 0; i < SPARKS; i++) {
-    const d = sparkData[i], j = i * 3;
-    if (d.life > 0) {
-      d.life -= dt; d.vy -= 5.5 * dt;
-      sparkPos[j] += d.vx * dt; sparkPos[j + 1] += d.vy * dt; sparkPos[j + 2] += d.vz * dt;
-      if (sparkPos[j + 1] < 0.02) { sparkPos[j + 1] = 0.02; d.vy *= -0.35; }
-      const f = Math.max(0, d.life / d.max);
-      sparkCol[j] = d.r * f; sparkCol[j + 1] = d.g * f; sparkCol[j + 2] = d.b * f;
-    } else { sparkCol[j] = sparkCol[j + 1] = sparkCol[j + 2] = 0; }
+    const d = sparkData[i];
+    if (!d.shown) continue;
+    dirty = true; d.life -= dt;
+    if (d.life <= 0) { d.shown = false; sparks.setMatrixAt(i, _sparkM.makeScale(0, 0, 0)); continue; }
+    d.vy -= 5.5 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+    if (d.y < 0.04) { d.y = 0.04; d.vy *= -0.35; }
+    const f = d.life / d.max;
+    sparks.setMatrixAt(i, _sparkM.makeScale(f, f, f).setPosition(d.x, d.y, d.z));
   }
-  sparkGeo.attributes.position.needsUpdate = true;
-  sparkGeo.attributes.color.needsUpdate = true;
+  if (dirty) sparks.instanceMatrix.needsUpdate = true;
 }
 
 const CONFETTI = 150;
@@ -222,7 +247,7 @@ confetti.frustumCulled = false; confetti.count = 0; scene.add(confetti);
 const confData = Array.from({ length: CONFETTI }, () => ({
   p: new THREE.Vector3(), v: new THREE.Vector3(), e: new THREE.Euler(), w: new THREE.Vector3(), life: 0,
 }));
-const CONF_COLORS = [0x2dd4bf, 0xfbbf24, 0xf472b6, 0x60a5fa, 0xa78bfa, 0xffffff].map((c) => new THREE.Color(c));
+const CONF_COLORS = [0x0d9488, 0xf59e0b, 0xdb2777, 0x2563eb, 0x7c3aed, 0xdc2626].map((c) => new THREE.Color(c));
 const _dummy = new THREE.Object3D();
 let confAlive = 0;
 function burstConfetti(cx, cz) {
@@ -470,7 +495,7 @@ class Top {
     this.tip = v2(0, 0); this.slot = v2(0, 0); this.lift = 0; this.omega = 0;
     this.seed = Math.random() * 10; this.idleSpin = 0; this.sparkAcc = 0;
     this.result = 0; this.pulse = 0; this.ripple = 0; this.tl = null; this.t = 0;
-    this.accent = new THREE.Color(this.def.accent);
+    this.accent = new THREE.Color(this.def.body);
     this.build();
     scene.add(this.group);
   }
@@ -534,11 +559,11 @@ class Top {
 
     // zeminde parıltı ve dalga halkası
     this.glow = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40), new THREE.MeshBasicMaterial({
-      map: glowTex, color: d.accent, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+      map: glowTex, color: d.body, transparent: true, opacity: 0, depthWrite: false,
     }));
     this.glow.rotation.x = -HALF_PI; this.glow.position.y = 0.012; this.glow.renderOrder = 1; scene.add(this.glow);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 72), new THREE.MeshBasicMaterial({
-      color: d.accent, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      color: d.body, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
     }));
     this.ring.rotation.x = -HALF_PI; this.ring.position.y = 0.016; this.ring.visible = false; this.ring.renderOrder = 1; scene.add(this.ring);
   }
@@ -618,9 +643,9 @@ class Top {
     this.shellMat.opacity = blur * 0.92; this.shellPlain.opacity = blur * 0.85;
 
     // zemin parıltısı
-    const idleGlow = this.state === 'idle' ? 0.16 : 0;
+    const idleGlow = this.state === 'idle' ? 0.14 : 0;
     this.glow.position.x = this.tip.x; this.glow.position.z = this.tip.y;
-    this.glow.material.opacity = Math.max(idleGlow, 0.62 * smooth(3, 30, this.omega)) * this.scale;
+    this.glow.material.opacity = Math.max(idleGlow, 0.42 * smooth(3, 30, this.omega)) * this.scale;
 
     // kazanan yüz parlaması
     if (this.pulse > 0 && this.state === 'rest') {
@@ -633,7 +658,7 @@ class Top {
       if (this.ripple >= 1) { this.ripple = 0; this.ring.visible = false; } else {
         this.bodyXZ(this.ring.position); this.ring.position.y = 0.016;
         this.ring.visible = true; this.ring.scale.setScalar(0.8 + 1.2 * easeOutCubic(this.ripple));
-        this.ring.material.opacity = 0.5 * (1 - this.ripple) * (1 - this.ripple);
+        this.ring.material.opacity = 0.6 * (1 - this.ripple) * (1 - this.ripple);
       }
     }
   }
@@ -686,7 +711,10 @@ function fitCamera(snap) {
   let lo = 4, hi = 120;
   for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
   camDistTarget = hi;
-  if (snap) { camDist = hi; look.copy(lookTarget); }
+  // kareler ekranın iki yanından içeri baksın
+  const half = hi * 0.93 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * (w / h);
+  tileXTarget = Math.max(half - 1.75, Math.min(box.hx + 0.25, half - 0.5));
+  if (snap) { camDist = hi; look.copy(lookTarget); tileX = tileXTarget; placeTiles(tileX); }
 }
 
 function updateCamera(dt, time) {
@@ -874,8 +902,9 @@ function frame(now) {
   if (alarmT > 0) {
     alarmT = Math.max(0, alarmT - dt);
     const ph = Math.sin(time * 22) > 0 ? 1 : 0, env = Math.min(1, alarmT / 0.5);
-    alarmR.intensity = 130 * env * ph; alarmB.intensity = 130 * env * (1 - ph);
+    alarmR.intensity = 70 * env * ph; alarmB.intensity = 70 * env * (1 - ph);
   } else { alarmR.intensity = alarmB.intensity = 0; }
+  if (Math.abs(tileXTarget - tileX) > 0.002) { tileX += (tileXTarget - tileX) * (1 - Math.exp(-dt * 4)); placeTiles(tileX); }
   updateCamera(dt, time);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

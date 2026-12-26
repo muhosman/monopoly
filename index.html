@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#060911">
+<meta name="theme-color" content="#cbe0d2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Monopoly için zar yerine topaç: üç boyutlu, adil topaç çevirici.">
-<title>Monopoly Topacı — zar yerine topaç</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060911'/%3E%3Cpath d='M32 6v12M16 20h32l-4 18-12 20-12-20z' fill='%232dd4bf' stroke='%232dd4bf' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="description" content="Monopoly için üç boyutlu topaç.">
+<title>Monopoly Topacı</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23cbe0d2'/%3E%3Cpath d='M32 6v12M16 20h32l-4 18-12 20-12-20z' fill='%230d9488' stroke='%230d9488' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -57,16 +57,16 @@
 
 <dialog class="sheet" id="help">
   <h2>Nasıl kullanılır</h2>
-  <p class="lead">Zarın yerine topaç çevir. Her topacın altı yüzü var ve altısı da eşit olasılıkla gelir. Topaç yan yatınca üstte kalan yüz sonuçtur.</p>
+  <p class="lead">Topaç dönüp yan yatınca üstte kalan yüz sonuçtur. Altı yüzün hepsi eşit olasılıkla gelir.</p>
   <dl>
     <dt><i class="dot move"></i>Hareket</dt>
-    <dd>İki sayı zarının yerine geçer. İki topacın toplamı kadar ilerle. İkisi aynı sayıysa çifttir.</dd>
+    <dd>İki topacın toplamı kadar ilerle. İkisi aynı sayıysa çifttir.</dd>
     <dt><i class="dot heist"></i>Soygun</dt>
-    <dd>Kamu Fonu karesinde, Soygun Zarı yerine. Yüzler: 100, 200, 50, 50, Kodes, Kodes.</dd>
+    <dd>Kamu Fonu karesinde çevrilir. Yüzler: 100, 200, 50, 50, Kodes, Kodes.</dd>
     <dt><i class="dot escape"></i>Kaçış</dt>
-    <dd>Şans karesinde, Kaçış Zarı yerine. Yüzler: 1 kart, 1 kart, 2 kart ve üç Kodes.</dd>
+    <dd>Şans karesinde çevrilir. Yüzler: 1 kart, 1 kart, 2 kart ve üç Kodes.</dd>
   </dl>
-  <p class="fine">Çevirmek için düğmeye bas, sahneyi parmağınla kaydır ya da boşluk tuşuna bas. Sonucu tarayıcının güvenli rastgele sayı üreteci belirler; animasyon o sonuca göre oynar.</p>
+  <p class="fine">Çevirmek için düğmeye bas, sahneyi parmağınla kaydır ya da boşluk tuşuna bas.</p>
   <p class="fine">Hayran yapımı bir yardımcı araçtır, resmî bir ürün değildir. Monopoly, Hasbro'nun tescilli markasıdır.</p>
   <form method="dialog"><button class="sheet-close" type="submit">Tamam</button></form>
 </dialog>
